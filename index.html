@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a2a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Big Read">
+<title>Big Read</title>
+<style>
+:root {
+  --bg: #1a2a3a;
+  --card: #243848;
+  --card2: #2e4658;
+  --txt: #f4f0e6;
+  --dim: #b8c4ce;
+  --acc: #7ec8e3;
+  --ok: #8fd9b0;
+  --warn: #f5c46b;
+  --ink: #102030;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; height: 100%; }
+body {
+  margin: 0; min-height: 100%;
+  background: var(--bg); color: var(--txt);
+  font: 600 20px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 720px; margin: 0 auto; }
+h1 { font-size: 42px; line-height: 1.1; margin: 8px 0 4px; font-weight: 900; }
+.sub { color: var(--dim); font-size: 18px; margin: 0 0 16px; }
+button, .btn {
+  display: block; width: 100%; border: 0; border-radius: 22px;
+  padding: 20px 16px; margin: 10px 0;
+  font: 800 26px/1.2 system-ui, sans-serif;
+  color: var(--ink); background: var(--acc); cursor: pointer;
+  touch-action: manipulation; text-align: center; text-decoration: none;
+}
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button:focus-visible, .btn:focus-visible { outline: 4px solid var(--ok); outline-offset: 3px; }
+.big { font-size: 32px; padding: 28px 16px; }
+.okb { background: var(--ok); }
+.ghost { background: var(--card2); color: var(--txt); }
+.warnb { background: var(--warn); }
+.row { display: flex; gap: 10px; }
+.row > * { flex: 1; }
+.card {
+  background: var(--card); border-radius: 24px;
+  padding: 16px 18px; margin: 14px 0;
+}
+.hide { display: none !important; }
+.center { text-align: center; }
+.status { color: var(--dim); font-size: 17px; min-height: 1.4em; margin: 8px 0; }
+#previewWrap {
+  position: relative; background: #0d1822; border-radius: 20px;
+  overflow: hidden; margin: 12px 0; aspect-ratio: 4/3;
+  display: flex; align-items: center; justify-content: center;
+}
+#preview, #snap {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+#preview.hide, #snap.hide { display: none; }
+#placeholder {
+  color: var(--dim); font-size: 22px; padding: 24px; text-align: center;
+}
+#out {
+  font-size: 40px; line-height: 1.35; font-weight: 700;
+  letter-spacing: 0.01em; word-break: break-word;
+  white-space: pre-wrap; margin: 8px 0;
+  color: var(--txt);
+}
+#out.empty { color: var(--dim); font-size: 24px; font-weight: 600; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.tools button { width: auto; flex: 1; min-width: 100px; margin: 0; padding: 14px 12px; font-size: 20px; }
+.sizebar { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+.sizebar label { color: var(--dim); font-size: 16px; white-space: nowrap; }
+input[type=range] { flex: 1; height: 36px; accent-color: var(--acc); }
+.progress {
+  height: 10px; background: var(--card2); border-radius: 8px;
+  overflow: hidden; margin: 8px 0;
+}
+.progress > i {
+  display: block; height: 100%; width: 0%;
+  background: var(--acc); transition: width 0.2s;
+}
+video, img { max-width: 100%; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 100px;
+}
+footer { text-align: center; color: var(--dim); font-size: 15px; margin: 28px 0 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Big Read</h1>
+  <p class="sub">Point at a label, bill, or form. Big text. One button to hear it.</p>
+
+  <div id="cameraView">
+    <div id="previewWrap">
+      <p id="placeholder">Camera or photo will show here</p>
+      <video id="preview" class="hide" playsinline muted autoplay></video>
+      <img id="snap" class="hide" alt="Captured">
+    </div>
+    <p class="status" id="camStatus"></p>
+    <div class="row">
+      <button type="button" class="big" id="btnCamera">Open camera</button>
+    </div>
+    <div class="row">
+      <button type="button" class="okb big hide" id="btnCapture">Snap &amp; read</button>
+      <label class="btn ghost file-btn" id="uploadLabel">
+        Upload photo
+        <input type="file" id="fileIn" accept="image/*" capture="environment">
+      </label>
+    </div>
+  </div>
+
+  <div id="resultView" class="hide">
+    <div class="card">
+      <div class="sizebar">
+        <label for="sizeRange">Size</label>
+        <input type="range" id="sizeRange" min="28" max="72" value="40">
+      </div>
+      <div id="out" class="empty" aria-live="polite">Reading…</div>
+      <div class="progress hide" id="ocrBar"><i id="ocrFill"></i></div>
+      <p class="status" id="ocrStatus"></p>
+    </div>
+    <button type="button" class="big okb" id="btnSpeak">Read aloud</button>
+    <button type="button" class="ghost" id="btnStop">Stop</button>
+    <div class="tools">
+      <button type="button" class="ghost" id="btnBigger">A+</button>
+      <button type="button" class="ghost" id="btnSmaller">A−</button>
+      <button type="button" class="ghost" id="btnCopy">Copy</button>
+    </div>
+    <button type="button" class="warnb" id="btnAgain">New photo</button>
+  </div>
+</main>
+<footer>Stays on this phone. No account. Equal always.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const preview = $('#preview');
+  const snap = $('#snap');
+  const placeholder = $('#placeholder');
+  const camStatus = $('#camStatus');
+  const ocrStatus = $('#ocrStatus');
+  const out = $('#out');
+  const ocrBar = $('#ocrBar');
+  const ocrFill = $('#ocrFill');
+  const sizeRange = $('#sizeRange');
+  let stream = null;
+  let currentText = '';
+  let speaking = false;
+  let worker = null;
+
+  function show(el) { el.classList.remove('hide'); }
+  function hide(el) { el.classList.add('hide'); }
+
+  function setCamStatus(msg) { camStatus.textContent = msg || ''; }
+  function setOcrStatus(msg) { ocrStatus.textContent = msg || ''; }
+
+  function applySize(px) {
+    out.style.fontSize = px + 'px';
+    sizeRange.value = String(px);
+  }
+  applySize(40);
+
+  sizeRange.addEventListener('input', () => applySize(+sizeRange.value));
+  $('#btnBigger').onclick = () => applySize(Math.min(72, +sizeRange.value + 4));
+  $('#btnSmaller').onclick = () => applySize(Math.max(28, +sizeRange.value - 4));
+
+  async function openCamera() {
+    stopCamera();
+    setCamStatus('Starting camera…');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+      preview.srcObject = stream;
+      hide(placeholder);
+      hide(snap);
+      show(preview);
+      show($('#btnCapture'));
+      setCamStatus('Hold steady over the text, then Snap & read.');
+    } catch (err) {
+      setCamStatus('Camera blocked. Use Upload photo instead.');
+      console.warn(err);
+    }
+  }
+
+  function stopCamera() {
+    if (stream) {
+      stream.getTracks().forEach((t) => t.stop());
+      stream = null;
+    }
+    preview.srcObject = null;
+  }
+
+  function showResultShell() {
+    hide($('#cameraView'));
+    show($('#resultView'));
+    out.textContent = 'Reading…';
+    out.classList.add('empty');
+    currentText = '';
+    ocrFill.style.width = '0%';
+    show(ocrBar);
+  }
+
+  function goCamera() {
+    stopSpeak();
+    show($('#cameraView'));
+    hide($('#resultView'));
+    hide(snap);
+    if (!stream) {
+      show(placeholder);
+      hide(preview);
+      hide($('#btnCapture'));
+    }
+  }
+
+  function captureFrame() {
+    if (!stream) return;
+    const w = preview.videoWidth || 1280;
+    const h = preview.videoHeight || 720;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(preview, 0, 0, w, h);
+    stopCamera();
+    hide(preview);
+    hide(placeholder);
+    snap.src = canvas.toDataURL('image/jpeg', 0.92);
+    show(snap);
+    showResultShell();
+    runOcr(canvas);
+  }
+
+  function loadFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      setCamStatus('Please pick an image.');
+      return;
+    }
+    stopCamera();
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      hide(placeholder);
+      hide(preview);
+      snap.src = url;
+      show(snap);
+      showResultShell();
+      const canvas = document.createElement('canvas');
+      const max = 1600;
+      let w = img.naturalWidth, h = img.naturalHeight;
+      if (w > max || h > max) {
+        const s = max / Math.max(w, h);
+        w = Math.round(w * s);
+        h = Math.round(h * s);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      runOcr(canvas);
+    };
+    img.onerror = () => setCamStatus('Could not open that photo.');
+    img.src = url;
+  }
+
+  async function getWorker() {
+    if (worker) return worker;
+    if (typeof Tesseract === 'undefined') {
+      throw new Error('OCR library not loaded. Check your connection and reload.');
+    }
+    setOcrStatus('Loading reader (first time may take a minute)…');
+    worker = await Tesseract.createWorker('eng', 1, {
+      logger: (m) => {
+        if (m.status === 'recognizing text' && m.progress != null) {
+          ocrFill.style.width = Math.round(m.progress * 100) + '%';
+          setOcrStatus('Reading… ' + Math.round(m.progress * 100) + '%');
+        } else if (m.status) {
+          setOcrStatus(m.status.replace(/_/g, ' ') + '…');
+        }
+      }
+    });
+    return worker;
+  }
+
+  async function runOcr(canvas) {
+    try {
+      const w = await getWorker();
+      setOcrStatus('Reading…');
+      const { data } = await w.recognize(canvas);
+      const text = (data && data.text ? data.text : '').trim().replace(/\n{3,}/g, '\n\n');
+      hide(ocrBar);
+      if (!text) {
+        currentText = '';
+        out.textContent = 'No text found. Try a clearer photo with good light.';
+        out.classList.add('empty');
+        setOcrStatus('');
+        return;
+      }
+      currentText = text;
+      out.textContent = text;
+      out.classList.remove('empty');
+      setOcrStatus('Done. Tap Read aloud to hear it.');
+    } catch (err) {
+      hide(ocrBar);
+      out.textContent = 'Could not read that photo. Try again with more light.';
+      out.classList.add('empty');
+      setOcrStatus(String(err.message || err));
+      console.error(err);
+    }
+  }
+
+  function stopSpeak() {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    speaking = false;
+    $('#btnSpeak').textContent = 'Read aloud';
+  }
+
+  function speak() {
+    if (!currentText) {
+      setOcrStatus('Nothing to read yet.');
+      return;
+    }
+    if (!window.speechSynthesis) {
+      setOcrStatus('This browser cannot speak text aloud.');
+      return;
+    }
+    stopSpeak();
+    const u = new SpeechSynthesisUtterance(currentText);
+    u.rate = 0.9;
+    u.pitch = 1;
+    u.onend = () => { speaking = false; $('#btnSpeak').textContent = 'Read aloud'; };
+    u.onerror = () => { speaking = false; $('#btnSpeak').textContent = 'Read aloud'; };
+    speaking = true;
+    $('#btnSpeak').textContent = 'Reading…';
+    speechSynthesis.speak(u);
+  }
+
+  $('#btnCamera').onclick = openCamera;
+  $('#btnCapture').onclick = captureFrame;
+  $('#fileIn').onchange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) loadFile(f);
+  };
+  $('#btnSpeak').onclick = speak;
+  $('#btnStop').onclick = stopSpeak;
+  $('#btnAgain').onclick = goCamera;
+  $('#btnCopy').onclick = async () => {
+    if (!currentText) return;
+    try {
+      await navigator.clipboard.writeText(currentText);
+      setOcrStatus('Copied.');
+    } catch {
+      setOcrStatus('Copy failed — select the text instead.');
+    }
+  };
+
+  // Warm up OCR in background after idle so first snap is faster
+  if ('requestIdleCallback' in window) {
+    requestIdleCallback(() => { getWorker().catch(() => {}); }, { timeout: 4000 });
+  } else {
+    setTimeout(() => { getWorker().catch(() => {}); }, 1500);
+  }
+
+  window.addEventListener('pagehide', () => { stopCamera(); stopSpeak(); });
+})();
+</script>
+</body>
+</html>
