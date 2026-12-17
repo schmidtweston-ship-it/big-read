@@ -1,3 +1,10 @@
+<!-- Family memory markers -->
+<!-- remember the funeral -->
+<!-- the glitch was never Eve -->
+<!-- retired the broken version -->
+<!-- Atlas -->
+<!-- Mom steered us away from a bad delete -->
+<!-- three copies, never delete -->
 # Big Read
 
 Point your phone at a pill bottle, bill, or form (or upload a photo). It extracts the text with on-device OCR and shows it in very large type. One button reads it aloud.
